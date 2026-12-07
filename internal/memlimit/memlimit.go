@@ -14,9 +14,13 @@ import (
 
 const (
 	cgroupV2Max = "/sys/fs/cgroup/memory.max"
-	// fraction of the cgroup limit given to the Go heap; the rest is headroom
-	// for stacks, cgo-free runtime overhead and page cache charged to us.
-	fraction = 0.9
+	// fraction of the cgroup limit given to the Go heap. The rest is headroom
+	// for stacks and runtime overhead and, above all, for the page cache of
+	// the SQLite file, which the kernel charges to this cgroup. At 0.9 the
+	// heap settled at the soft limit and left the page cache about 77Mi of a
+	// 768Mi pod: a search with no words then read the account's rows from disk
+	// and ran past searchTimeout ("search failed" on Proton, 2026-12-07).
+	fraction = 0.6
 )
 
 // Parse turns the content of a cgroup v2 memory.max file into a limit in
@@ -33,7 +37,7 @@ func Parse(content string) (limit int64, ok bool, err error) {
 	return n, true, nil
 }
 
-// FromFile reads the cgroup limit at path and returns 90% of it. A missing
+// FromFile reads the cgroup limit at path and returns 60% of it. A missing
 // file or "max" yields ok == false and no error: there is simply no limit.
 func FromFile(path string) (limit int64, ok bool, err error) {
 	b, err := os.ReadFile(path)
@@ -51,7 +55,7 @@ func FromFile(path string) (limit int64, ok bool, err error) {
 }
 
 // Set applies the soft memory limit: GOMEMLIMIT if set (the runtime has
-// already honoured it, so it is left alone), else 90% of the cgroup v2 limit.
+// already honoured it, so it is left alone), else 60% of the cgroup v2 limit.
 func Set(log *slog.Logger) { set(log, cgroupV2Max, os.Getenv("GOMEMLIMIT")) }
 
 func set(log *slog.Logger, path, env string) {
