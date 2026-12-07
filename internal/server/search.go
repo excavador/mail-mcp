@@ -311,6 +311,10 @@ func runSearch(ctx context.Context, byName map[string]accounts.Account, store *c
 		case errors.Is(err, cache.ErrQuerySyntax):
 			slog.Warn("tool failed", "tool", "search", "msg", "invalid full-text query", "err", err)
 			return searchOut{}, errors.New("invalid full-text query" + syntaxHint(err))
+		case errors.Is(err, context.DeadlineExceeded):
+			// A search with no words, or very common ones, scans every message of
+			// the account; say so instead of a bare "search failed".
+			return searchOut{}, fail("search", "search timed out: add words to the query or narrow since/until, from or folder", err)
 		case err != nil:
 			return searchOut{}, fail("search", "search failed", err)
 		}

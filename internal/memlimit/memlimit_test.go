@@ -34,8 +34,8 @@ func TestFromFile(t *testing.T) {
 	if err := os.WriteFile(p, []byte("805306368\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if n, ok, err := FromFile(p); !ok || err != nil || n != 724775731 {
-		t.Errorf("n=%d ok=%v err=%v, want 724775731", n, ok, err)
+	if n, ok, err := FromFile(p); !ok || err != nil || n != 483183820 {
+		t.Errorf("n=%d ok=%v err=%v, want 483183820", n, ok, err)
 	}
 	if err := os.WriteFile(p, []byte("max\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -64,8 +64,8 @@ func TestSetEnvWinsAndCgroupApplies(t *testing.T) {
 		t.Errorf("non-empty env changed the limit: %d -> %d", orig, got)
 	}
 	set(quiet(), p, "")
-	if got := debug.SetMemoryLimit(-1); got != 724775731 {
-		t.Errorf("cgroup limit = %d, want 724775731", got)
+	if got := debug.SetMemoryLimit(-1); got != 483183820 {
+		t.Errorf("cgroup limit = %d, want 483183820", got)
 	}
 	debug.SetMemoryLimit(orig)
 	set(quiet(), filepath.Join(t.TempDir(), "none"), "")
