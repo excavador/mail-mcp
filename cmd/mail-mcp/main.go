@@ -365,7 +365,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("--ops-addr and --addr must differ")
 	}
 
-	mux := newMCPMux(log,
+	mux := newMCPMux(log, approval == server.ApprovalClient,
 		server.New(accts, store, version, server.Read, opts...),
 		server.New(accts, store, version, server.Admin, opts...))
 	log.Info("endpoint", "path", "/mcp", "mode", server.Read.String())

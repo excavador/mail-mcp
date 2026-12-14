@@ -79,7 +79,7 @@ func startMux(t *testing.T) *httptest.Server {
 	}
 	opts := []server.Option{server.WithHistory(hist), server.WithOrganiser(org)}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	ts := httptest.NewServer(newMCPMux(log,
+	ts := httptest.NewServer(newMCPMux(log, true,
 		server.New(nil, store, "test", server.Read, opts...),
 		server.New(nil, store, "test", server.Admin, opts...)))
 	t.Cleanup(ts.Close)
