@@ -39,7 +39,16 @@ func requireLoopback(addr string) error {
 // token minted for the read resource therefore never reaches /mcp-admin.
 // Nothing here looks at a token, a header or a path outside these two
 // prefixes.
-func newMCPMux(log *slog.Logger, read, admin *mcp.Server) *http.ServeMux {
+//
+// stateless: no session is handed out. A session lives in this process and
+// dies with it, and a client that gets "session not found" after a restart
+// or a rollout may give up on the server until a person reconnects it. It is
+// false only for elicitation approval, where the server asks the client a
+// question in the middle of a call: without a session a client on an older
+// protocol would look unable to answer and fall back to the weaker approval.
+// A preview lives in one process either way: after a restart, or across the
+// two pods of a rollout, apply_intent says it expired and nothing happens.
+func newMCPMux(log *slog.Logger, stateless bool, read, admin *mcp.Server) *http.ServeMux {
 	mux := http.NewServeMux()
 	for _, ep := range []struct {
 		path string
@@ -48,7 +57,7 @@ func newMCPMux(log *slog.Logger, read, admin *mcp.Server) *http.ServeMux {
 		{"/mcp", read},
 		{"/mcp-admin", admin},
 	} {
-		h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return ep.s }, &mcp.StreamableHTTPOptions{Logger: log})
+		h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return ep.s }, &mcp.StreamableHTTPOptions{Stateless: stateless, Logger: log})
 		mux.Handle(ep.path, h)
 		mux.Handle(ep.path+"/", h)
 	}
